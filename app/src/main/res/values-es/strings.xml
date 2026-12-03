@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">15-Ball Rotation</string>
+    <string name="new_game">Nueva Partida</string>
+    <string name="players_count">%1$d Jugadores</string>
+    <string name="player_name_label">Nombre del Jugador %1$d</string>
+    <string name="player_default_name">Jugador %1$d</string>
+    <string name="start_game">Iniciar Partida</string>
+    <string name="target_ball_header">BOLA MÁS BAJA A GOLPEAR</string>
+    <string name="table_cleared">¡MESA VACÍA!</string>
+    <string name="remaining_balls">Bolas restantes: %1$d / 15</string>
+    <string name="points">Puntos: %1$d</string>
+    <string name="foul_minus_three">-3</string>
+    <string name="end_and_new_game">Terminar y Nueva Partida</string>
+    <string name="select_ball_add">Seleccionar bola embocada (+)</string>
+    <string name="select_ball_sub">Seleccionar bola a restar (-)</string>
+    <string name="all_balls_removed">Todas las bolas ya han sido retiradas.</string>
+    <string name="cancel">Cancelar</string>
+    <string name="toggle_theme">Cambiar tema</string>
+</resources>

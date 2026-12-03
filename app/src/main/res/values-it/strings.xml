@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">15-Ball Rotation</string>
+    <string name="new_game">Nuova Partita</string>
+    <string name="players_count">%1$d Giocatori</string>
+    <string name="player_name_label">Nome Giocatore %1$d</string>
+    <string name="player_default_name">Giocatore %1$d</string>
+    <string name="start_game">Inizia Partita</string>
+    <string name="target_ball_header">PALLINA PIÙ BASSA DA COLPIRE</string>
+    <string name="table_cleared">TAVOLO SVUOTATO!</string>
+    <string name="remaining_balls">Palline rimaste: %1$d / 15</string>
+    <string name="points">Punti: %1$d</string>
+    <string name="foul_minus_three">-3</string>
+    <string name="end_and_new_game">Termina e Nuova Partita</string>
+    <string name="select_ball_add">Seleziona Pallina da Imbucare (+)</string>
+    <string name="select_ball_sub">Seleziona Pallina da Sottrarre (-)</string>
+    <string name="all_balls_removed">Tutte le palline sono già state rimosse.</string>
+    <string name="cancel">Annulla</string>
+    <string name="toggle_theme">Cambia tema</string>
+</resources>

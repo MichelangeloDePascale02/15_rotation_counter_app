@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">15-Ball Rotation</string>
+    <string name="new_game">Nouvelle Partie</string>
+    <string name="players_count">%1$d Joueurs</string>
+    <string name="player_name_label">Nom du Joueur %1$d</string>
+    <string name="player_default_name">Joueur %1$d</string>
+    <string name="start_game">Commencer la Partie</string>
+    <string name="target_ball_header">BILLE LA PLUS BASSE À TOUCHER</string>
+    <string name="table_cleared">TABLE VIDE !</string>
+    <string name="remaining_balls">Billes restantes : %1$d / 15</string>
+    <string name="points">Points : %1$d</string>
+    <string name="foul_minus_three">-3</string>
+    <string name="end_and_new_game">Terminer et Nouvelle Partie</string>
+    <string name="select_ball_add">Sélectionner la bille empochée (+)</string>
+    <string name="select_ball_sub">Sélectionner la bille à soustraire (-)</string>
+    <string name="all_balls_removed">Toutes les billes ont déjà été retirées.</string>
+    <string name="cancel">Annuler</string>
+    <string name="toggle_theme">Changer le thème</string>
+</resources>
