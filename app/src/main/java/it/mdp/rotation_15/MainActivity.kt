@@ -25,8 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,21 +44,56 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.compose.runtime.saveable.listSaver
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.Context
+import androidx.core.content.edit
 
+class ThemeManager(context: Context) {
+    private val prefs = context.getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
+
+    fun isDarkTheme(): Boolean {
+        return prefs.getBoolean("is_dark_theme", false)
+    }
+
+    fun setDarkTheme(enabled: Boolean) {
+        prefs.edit { putBoolean("is_dark_theme", enabled) }
+    }
+}
+
+val PlayerListSaver = listSaver<List<PlayerData>?, Any>(
+    save = { list ->
+        list?.flatMap { listOf(it.name, it.score) } ?: emptyList()
+    },
+    restore = { flatList ->
+        if (flatList.isEmpty()) null
+        else flatList.chunked(2).map {
+            PlayerData(name = it[0] as String, score = it[1] as Int)
+        }
+    }
+)
 data class PlayerData(val name: String, var score: Int = 0)
+
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val systemDark = isSystemInDarkTheme()
-            var isDarkTheme by remember { mutableStateOf(systemDark) }
+            // val systemDark = isSystemInDarkTheme()
+            val appContext = LocalContext.current
+            val themeManager = remember { ThemeManager(appContext) }
+            var isDarkTheme by remember { mutableStateOf(themeManager.isDarkTheme()) }
 
             AppTheme(darkTheme = isDarkTheme) {
                 RotationApp(
                     isDarkTheme = isDarkTheme,
-                    onToggleTheme = { isDarkTheme = !isDarkTheme }
+                    onToggleTheme = {
+                        isDarkTheme = !isDarkTheme
+                        themeManager.setDarkTheme(isDarkTheme)
+                    }
                 )
             }
         }
@@ -98,21 +136,56 @@ fun AppTheme(
 // ----------------------------------------------------
 // APP PRINCIPALE CON TOOLBAR ED AZIONI
 // ----------------------------------------------------
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RotationApp(isDarkTheme: Boolean, onToggleTheme: () -> Unit) {
     val appContext = LocalContext.current
+    val view = LocalView.current
+    val window = (appContext as? Activity)?.window
+
     val historyManager = remember { HistoryManager(appContext) }
     var historyList by remember { mutableStateOf(emptyList<CompletedGame>()) }
     var showHistoryDialog by remember { mutableStateOf(false) }
 
-    var playersState by remember { mutableStateOf<List<PlayerData>?>(null) }
+    var playersState by rememberSaveable(stateSaver = PlayerListSaver) { mutableStateOf<List<PlayerData>?>(null) }
+
+    // Stato Fullscreen e orientamento
+    var isFullscreen by rememberSaveable { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    // Gestione Immersive Fullscreen
+    DisposableEffect(isFullscreen, isLandscape, playersState) {
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            if (isLandscape && isFullscreen && playersState != null) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            window?.let {
+                WindowCompat.getInsetsController(it, view).show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
                 actions = {
+                    // Pulsante Fullscreen (mostrato solo in orizzontale durante la partita)
+                    if (isLandscape && playersState != null) {
+                        IconButton(onClick = { isFullscreen = !isFullscreen }) {
+                            Text(if (isFullscreen) "↙↗" else "⛶", fontSize = 20.sp)
+                        }
+                    }
                     // Pulsante Storico
                     IconButton(onClick = {
                         historyList = historyManager.getHistory()
@@ -149,13 +222,15 @@ fun RotationApp(isDarkTheme: Boolean, onToggleTheme: () -> Unit) {
             } else {
                 GameScreen(
                     playersList = playersState!!,
-                    onNewGame = { playersState = null }
+                    onNewGame = {
+                        isFullscreen = false // Ripristina barre al termine della partita
+                        playersState = null
+                    }
                 )
             }
         }
     }
 
-    // Dialog dello storico
     if (showHistoryDialog) {
         HistoryDialog(
             history = historyList,
@@ -316,19 +391,20 @@ fun PoolBall(number: Int, modifier: Modifier = Modifier, textSize: Int = 24) {
 @Composable
 fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
     val context = LocalContext.current
-    var remainingBalls by remember { mutableStateOf((1..15).toSet()) }
-    val players = remember { mutableStateListOf(*playersList.toTypedArray()) }
+    var remainingBalls by rememberSaveable { mutableStateOf((1..15).toList()) }
+    var players by rememberSaveable(stateSaver = PlayerListSaver) {
+        mutableStateOf(playersList)
+    }
     var activeDialog by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
 
     val targetBall = remainingBalls.minOrNull()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Card Pallina Target
+    // Rilevamento orientamento
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    // Card Pallina Target
+    val targetCard: @Composable () -> Unit = {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -355,15 +431,15 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
                 Text(stringResource(R.string.remaining_balls, remainingBalls.size), style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
 
-        // Elenco Giocatori
+    // Lista Giocatori
+    val playerList: @Composable (Modifier) -> Unit = { modifier ->
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(players) { index, player ->
+            itemsIndexed(players ?: emptyList()) { index, player ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
@@ -379,7 +455,11 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
 
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             FilledTonalButton(
-                                onClick = { players[index] = player.copy(score = player.score - 3) },
+                                onClick = {
+                                    players = players!!.toMutableList().also { list ->
+                                        list[index] = player.copy(score = player.score - 3)
+                                    }
+                                },
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
                                 Text("-3", style = MaterialTheme.typography.titleLarge)
@@ -403,42 +483,85 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
                 }
             }
         }
+    }
 
-        Spacer(modifier = Modifier.height(8.dp))
+    // Pulsanti d'azione inferiori
+    val actionButtons: @Composable () -> Unit = {
+        Column {
+            Button(
+                onClick = { onNewGame() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Text(stringResource(R.string.cancel_game), fontWeight = FontWeight.Bold)
+            }
 
-        // Pulsante Termina e Nuova Partita in colore primario (stesso container della TopAppBar)
-        Button(
-            onClick = {
-                onNewGame()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        ) {
-            Text(stringResource(R.string.cancel_game), fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = {
+                    HistoryManager(context).saveGame(players!!)
+                    onNewGame()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Text(stringResource(R.string.end_and_new_game), fontWeight = FontWeight.Bold)
+            }
         }
+    }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Pulsante Termina e Nuova Partita in colore primario (stesso container della TopAppBar)
-        Button(
-            onClick = {
-                HistoryManager(context).saveGame(players)
-                onNewGame()
-            },
+    // Struttura responsive del Layout
+    if (isLandscape) {
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(stringResource(R.string.end_and_new_game), fontWeight = FontWeight.Bold)
+            // Metà Sinistra: Palla target centrata
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                targetCard()
+            }
+
+            // Metà Destra: Lista scrollabile + Pulsanti
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
+                playerList(Modifier.weight(1f).fillMaxWidth())
+                Spacer(modifier = Modifier.height(8.dp))
+                actionButtons()
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            targetCard()
+            Spacer(modifier = Modifier.height(8.dp))
+            playerList(Modifier.weight(1f).fillMaxWidth())
+            Spacer(modifier = Modifier.height(8.dp))
+            actionButtons()
         }
     }
 
@@ -469,9 +592,13 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
                                     .size(54.dp)
                                     .clickable {
                                         val points = if (isAddition) ballNum else -ballNum
-                                        players[playerIndex] = players[playerIndex].copy(
-                                            score = players[playerIndex].score + points
-                                        )
+                                        players = players!!.mapIndexed { index, player ->
+                                            if (index == playerIndex) {
+                                                player.copy(score = player.score + points)
+                                            } else {
+                                                player
+                                            }
+                                        }
                                         remainingBalls = remainingBalls - ballNum
                                         activeDialog = null
                                     },

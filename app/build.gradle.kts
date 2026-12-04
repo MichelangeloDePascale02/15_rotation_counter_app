@@ -6,7 +6,9 @@ plugins {
 android {
     namespace = "it.mdp.rotation_15"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -52,6 +54,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation(platform(libs.androidx.compose.bom.v20240900))
     implementation(libs.androidx.compose.material.icons.extended)
 }
