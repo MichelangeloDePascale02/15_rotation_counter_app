@@ -22,8 +22,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brightness4
-import androidx.compose.material.icons.filled.Brightness7
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,6 +101,11 @@ fun AppTheme(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RotationApp(isDarkTheme: Boolean, onToggleTheme: () -> Unit) {
+    val appContext = LocalContext.current
+    val historyManager = remember { HistoryManager(appContext) }
+    var historyList by remember { mutableStateOf(emptyList<CompletedGame>()) }
+    var showHistoryDialog by remember { mutableStateOf(false) }
+
     var playersState by remember { mutableStateOf<List<PlayerData>?>(null) }
 
     Scaffold(
@@ -107,9 +113,20 @@ fun RotationApp(isDarkTheme: Boolean, onToggleTheme: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
                 actions = {
+                    // Pulsante Storico
+                    IconButton(onClick = {
+                        historyList = historyManager.getHistory()
+                        showHistoryDialog = true
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = stringResource(R.string.history)
+                        )
+                    }
+                    // Pulsante Cambio Tema
                     IconButton(onClick = onToggleTheme) {
                         Icon(
-                            imageVector = if (isDarkTheme) Icons.Default.Brightness7 else Icons.Default.Brightness4,
+                            imageVector = if (isDarkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
                             contentDescription = stringResource(R.string.toggle_theme)
                         )
                     }
@@ -137,8 +154,19 @@ fun RotationApp(isDarkTheme: Boolean, onToggleTheme: () -> Unit) {
             }
         }
     }
-}
 
+    // Dialog dello storico
+    if (showHistoryDialog) {
+        HistoryDialog(
+            history = historyList,
+            onDismiss = { showHistoryDialog = false },
+            onClear = {
+                historyManager.clearHistory()
+                historyList = emptyList()
+            }
+        )
+    }
+}
 // ----------------------------------------------------
 // SCHERMATA SETUP GIOCATORI
 // ----------------------------------------------------
@@ -167,7 +195,7 @@ fun SetupScreen(onStartGame: (List<PlayerData>) -> Unit) {
             modifier = Modifier.padding(vertical = 8.dp)
         ) {
             OutlinedButton(onClick = { if (playerCount > 1) playerCount-- }) { Text("-") }
-            Text("$playerCount Giocatori", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(stringResource(R.string.players_count,playerCount), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
             OutlinedButton(onClick = { if (playerCount < 4) playerCount++ }) { Text("+") }
         }
 
@@ -201,7 +229,7 @@ fun SetupScreen(onStartGame: (List<PlayerData>) -> Unit) {
                 .fillMaxWidth()
                 .height(50.dp)
         ) {
-            Text("Inizia Partita")
+            Text(stringResource(R.string.start_game))
         }
     }
 }
@@ -287,6 +315,7 @@ fun PoolBall(number: Int, modifier: Modifier = Modifier, textSize: Int = 24) {
 // ----------------------------------------------------
 @Composable
 fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
+    val context = LocalContext.current
     var remainingBalls by remember { mutableStateOf((1..15).toSet()) }
     val players = remember { mutableStateListOf(*playersList.toTypedArray()) }
     var activeDialog by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
@@ -345,7 +374,7 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(player.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.points, player.score), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.points, player.score), style = MaterialTheme.typography.titleLarge)
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -353,21 +382,21 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
                                 onClick = { players[index] = player.copy(score = player.score - 3) },
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
-                                Text("-3", color = MaterialTheme.colorScheme.error)
+                                Text("-3", style = MaterialTheme.typography.titleLarge)
                             }
                             OutlinedButton(
                                 onClick = { activeDialog = Pair(index, false) },
                                 enabled = remainingBalls.isNotEmpty(),
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
-                                Text("-")
+                                Text("-", style = MaterialTheme.typography.titleLarge)
                             }
                             Button(
                                 onClick = { activeDialog = Pair(index, true) },
                                 enabled = remainingBalls.isNotEmpty(),
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
-                                Text("+")
+                                Text("+", style = MaterialTheme.typography.titleLarge)
                             }
                         }
                     }
@@ -379,7 +408,9 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
 
         // Pulsante Termina e Nuova Partita in colore primario (stesso container della TopAppBar)
         Button(
-            onClick = onNewGame,
+            onClick = {
+                onNewGame()
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -388,7 +419,26 @@ fun GameScreen(playersList: List<PlayerData>, onNewGame: () -> Unit) {
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
         ) {
-            Text("Termina e Nuova Partita", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.cancel_game), fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Pulsante Termina e Nuova Partita in colore primario (stesso container della TopAppBar)
+        Button(
+            onClick = {
+                HistoryManager(context).saveGame(players)
+                onNewGame()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        ) {
+            Text(stringResource(R.string.end_and_new_game), fontWeight = FontWeight.Bold)
         }
     }
 

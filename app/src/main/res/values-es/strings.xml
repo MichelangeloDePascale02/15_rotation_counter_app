@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">15-Ball Rotation</string>
+    <string name="app_name">Rotación Scoreboard (Chicago - 61)</string>
     <string name="new_game">Nueva Partida</string>
     <string name="players_count">%1$d Jugadores</string>
     <string name="player_name_label">Nombre del Jugador %1$d</string>
     <string name="player_default_name">Jugador %1$d</string>
     <string name="start_game">Iniciar Partida</string>
+    <string name="cancel_game">Cancelar partida y volver atrás</string>
     <string name="target_ball_header">BOLA MÁS BAJA A GOLPEAR</string>
     <string name="table_cleared">¡MESA VACÍA!</string>
     <string name="remaining_balls">Bolas restantes: %1$d / 15</string>
@@ -16,5 +17,9 @@
     <string name="select_ball_sub">Seleccionar bola a restar (-)</string>
     <string name="all_balls_removed">Todas las bolas ya han sido retiradas.</string>
     <string name="cancel">Cancelar</string>
+    <string name="close">Cerca</string>
+    <string name="empty">Vacío</string>
     <string name="toggle_theme">Cambiar tema</string>
+    <string name="history">Historial de partidos</string>
+    <string name="no_history">No hay coincidencias en el historial de partidos.</string>
 </resources>

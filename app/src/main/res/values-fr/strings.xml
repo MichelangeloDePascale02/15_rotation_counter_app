@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">15-Ball Rotation</string>
+    <string name="app_name">Rotation Scoreboard</string>
     <string name="new_game">Nouvelle Partie</string>
     <string name="players_count">%1$d Joueurs</string>
     <string name="player_name_label">Nom du Joueur %1$d</string>
     <string name="player_default_name">Joueur %1$d</string>
     <string name="start_game">Commencer la Partie</string>
+    <string name="cancel_game">Annuler la partie et revenir en arrière</string>
     <string name="target_ball_header">BILLE LA PLUS BASSE À TOUCHER</string>
     <string name="table_cleared">TABLE VIDE !</string>
     <string name="remaining_balls">Billes restantes : %1$d / 15</string>
@@ -16,5 +17,9 @@
     <string name="select_ball_sub">Sélectionner la bille à soustraire (-)</string>
     <string name="all_balls_removed">Toutes les billes ont déjà été retirées.</string>
     <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
+    <string name="empty">Vider</string>
     <string name="toggle_theme">Changer le thème</string>
+    <string name="history">Historique des matchs</string>
+    <string name="no_history">Aucun match dans l\'historique des matchs.</string>
 </resources>

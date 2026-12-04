@@ -1,10 +1,11 @@
 <resources>
-    <string name="app_name">15-Ball Rotation</string>
+    <string name="app_name">15 Rotation Scoreboard</string>
     <string name="new_game">New Game</string>
     <string name="players_count">%1$d Players</string>
     <string name="player_name_label">Player %1$d Name</string>
     <string name="player_default_name">Player %1$d</string>
     <string name="start_game">Start Game</string>
+    <string name="cancel_game">Cancel Game &amp; Go Back</string>
     <string name="target_ball_header">LOWEST BALL TO HIT</string>
     <string name="table_cleared">TABLE CLEARED!</string>
     <string name="remaining_balls">Remaining balls: %1$d / 15</string>
@@ -15,5 +16,9 @@
     <string name="select_ball_sub">Select Ball to Subtract (-)</string>
     <string name="all_balls_removed">All balls have already been removed.</string>
     <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="empty">Empty</string>
     <string name="toggle_theme">Toggle Theme</string>
+    <string name="history">Match History</string>
+    <string name="no_history">No matches in the match history.</string>
 </resources>
